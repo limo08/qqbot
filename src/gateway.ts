@@ -139,8 +139,14 @@ const QUICK_DISCONNECT_THRESHOLD = 5000; // 5秒内断开视为快速断开
 
 // 图床服务器配置（可通过环境变量覆盖）
 const IMAGE_SERVER_PORT = parseInt(process.env.QQBOT_IMAGE_SERVER_PORT || "18765", 10);
-// 使用绝对路径，确保文件保存和读取使用同一目录
-const IMAGE_SERVER_DIR = process.env.QQBOT_IMAGE_SERVER_DIR || getQQBotDataDir("images");
+// 使用 lazy 求值获取图片目录，避免在 setOpenClawStateDir() 调用前就被求值
+let _imageServerDir: string | null = null;
+function getImageServerDir(): string {
+  if (!_imageServerDir) {
+    _imageServerDir = process.env.QQBOT_IMAGE_SERVER_DIR || getQQBotDataDir("images");
+  }
+  return _imageServerDir;
+}
 
 // 消息队列配置（异步处理，防止阻塞心跳）
 const MESSAGE_QUEUE_SIZE = 1000; // 最大队列长度（全局总量）
@@ -362,7 +368,7 @@ async function ensureImageServer(log?: GatewayContext["log"], publicBaseUrl?: st
   try {
     const config: Partial<ImageServerConfig> = {
       port: IMAGE_SERVER_PORT,
-      storageDir: IMAGE_SERVER_DIR,
+      storageDir: getImageServerDir(),
       // 使用用户配置的公网地址，而不是 0.0.0.0
       baseUrl: publicBaseUrl || `http://0.0.0.0:${IMAGE_SERVER_PORT}`,
       ttlSeconds: 3600, // 1 小时过期
